@@ -4,9 +4,12 @@ import android.app.Notification
 import android.app.PendingIntent
 import android.app.Service
 import android.content.Intent
+import android.content.pm.ServiceInfo
 import android.graphics.Color
 import android.graphics.drawable.GradientDrawable
+import android.os.Build
 import android.os.IBinder
+import android.provider.Settings
 import android.view.Gravity
 import android.view.View
 import android.view.WindowManager
@@ -16,11 +19,13 @@ import android.widget.LinearLayout
 import android.widget.TextView
 import android.widget.Toast
 import androidx.core.app.NotificationCompat
+import androidx.core.app.ServiceCompat
 import com.zfloatee.app.R
 import com.zfloatee.app.ZFloateeApp
 import com.zfloatee.app.accessibility.ZFloateeAccessibilityService
 import com.zfloatee.app.capture.MediaProjectionActivity
 import com.zfloatee.app.capture.ScreenCaptureManager
+import com.zfloatee.app.capture.ScreenCaptureService
 import com.zfloatee.app.features.ai.AskAiWindow
 import com.zfloatee.app.features.autoclicker.AutoClickerWindow
 import com.zfloatee.app.features.clock.FloatingClockWindow
@@ -48,11 +53,25 @@ class FloatingWindowService : Service() {
 
     override fun onCreate() {
         super.onCreate()
+        wm = getSystemService(WINDOW_SERVICE) as WindowManager
+        startAsSpecialUseForeground()
+        if (!Settings.canDrawOverlays(this)) {
+            Toast.makeText(this, "Izin overlay belum aktif", Toast.LENGTH_SHORT).show()
+            stopSelf()
+            return
+        }
         instance = this
         isRunning = true
-        wm = getSystemService(WINDOW_SERVICE) as WindowManager
-        startForeground(NOTIF_ID, buildNotification())
         showBubble()
+    }
+
+    private fun startAsSpecialUseForeground() {
+        val fgsType = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.UPSIDE_DOWN_CAKE) {
+            ServiceInfo.FOREGROUND_SERVICE_TYPE_SPECIAL_USE
+        } else {
+            0
+        }
+        ServiceCompat.startForeground(this, NOTIF_ID, buildNotification(), fgsType)
     }
 
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
@@ -112,7 +131,7 @@ class FloatingWindowService : Service() {
         bubbleView?.visibility = visibility
         if (isStealthHidden) removePanel()
         openFeatures.forEach { it.setVisible(!isStealthHidden) }
-        startForeground(NOTIF_ID, buildNotification())
+        startAsSpecialUseForeground()
     }
 
     private fun showBubble() {
@@ -223,6 +242,11 @@ class FloatingWindowService : Service() {
     }
 
     private fun triggerCapture(mode: String) {
+        if (mode == MediaProjectionActivity.MODE_RECORD && ScreenCaptureManager.isCurrentlyRecording()) {
+            ScreenCaptureManager.toggleRecording(this)
+            stopService(Intent(this, ScreenCaptureService::class.java))
+            return
+        }
         val intent = Intent(this, MediaProjectionActivity::class.java).apply {
             addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
             putExtra(MediaProjectionActivity.EXTRA_MODE, mode)

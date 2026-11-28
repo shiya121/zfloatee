@@ -33,9 +33,19 @@ object ScreenCaptureManager {
     var lastCapturedBitmap: Bitmap? = null
         private set
 
+    fun isCurrentlyRecording(): Boolean = isRecording
+
     fun initProjection(context: Context, resultCode: Int, data: Intent): MediaProjection? {
         val mgr = context.getSystemService(Context.MEDIA_PROJECTION_SERVICE) as MediaProjectionManager
-        mediaProjection = mgr.getMediaProjection(resultCode, data)
+        mediaProjection?.stop()
+        mediaProjection = mgr.getMediaProjection(resultCode, data)?.also { proj ->
+            proj.registerCallback(object : MediaProjection.Callback() {
+                override fun onStop() {
+                    virtualDisplay?.release()
+                    virtualDisplay = null
+                }
+            }, Handler(Looper.getMainLooper()))
+        }
         return mediaProjection
     }
 
@@ -84,11 +94,13 @@ object ScreenCaptureManager {
         }, 250L)
     }
 
-    fun toggleRecording(context: Context) {
-        if (isRecording) {
+    fun toggleRecording(context: Context): Boolean {
+        return if (isRecording) {
             stopRecording(context)
+            false
         } else {
             startRecording(context)
+            true
         }
     }
 

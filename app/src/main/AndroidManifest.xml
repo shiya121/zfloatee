@@ -41,11 +41,16 @@
         <service
             android:name=".floating.FloatingWindowService"
             android:exported="false"
-            android:foregroundServiceType="specialUse|mediaProjection">
+            android:foregroundServiceType="specialUse">
             <property
                 android:name="android.app.PROPERTY_SPECIAL_USE_FGS_SUBTYPE"
                 android:value="Floating utility panel and overlay tools" />
         </service>
+
+        <service
+            android:name=".capture.ScreenCaptureService"
+            android:exported="false"
+            android:foregroundServiceType="mediaProjection" />
 
         <!-- Optional AccessibilityService: only needed for Auto Clicker / Assistive Gestures -->
         <service
