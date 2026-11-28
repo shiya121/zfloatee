@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">zfloatee</string>
+    <string name="accessibility_service_label">zfloatee (Optional Auto Clicker)</string>
+    <string name="accessibility_service_desc">Opsional: hanya digunakan untuk Auto Clicker dan navigasi Assistive. Tidak diperlukan untuk Floating Panel, Screenshot, Ask AI, Translate, Browser, atau Notes.</string>
+    <string name="notif_channel_name">zfloatee Floating Service</string>
+    <string name="notif_title">zfloatee aktif</string>
+    <string name="notif_text">Ketuk Sembunyikan untuk mode stealth saat buka halaman sensitif.</string>
+</resources>
